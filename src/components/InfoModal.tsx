@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, ShieldCheck, Database, CheckCircle2, AlertTriangle, Cpu, Lock } from 'lucide-react';
+import { X, ShieldCheck, Database, CheckCircle2, AlertTriangle, Cpu, Lock, Globe } from 'lucide-react';
 import { MAX_FILE_SIZE_BYTES } from '../constants/languages';
 import { formatBytes } from '../utils/imageUtils';
 
@@ -36,10 +36,20 @@ export const InfoModal: React.FC<InfoModalProps> = ({ isOpen, onClose }) => {
           <div className="info-box-highlight">
             <h3 className="info-box-title">
               <Lock size={16} />
-              Private by Design — 100% In-Browser
+              Private by Design — 100% In-Browser OCR
             </h3>
             <p>
               Your images, photos, and scanned documents <strong>never leave your device</strong>. No server, remote database, or third-party cloud ever receives your image data. Every pixel is processed locally in your browser’s memory via WebAssembly.
+            </p>
+          </div>
+
+          <div className="info-section">
+            <h4 className="info-section-title">
+              <Globe size={16} />
+              Regional Language Translation
+            </h4>
+            <p className="info-section-desc">
+              Scanly allows you to understand any scanned document in your regional language (Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Urdu, etc.). When translating, only the extracted text string is sent to the free translation API; your original image stays strictly on your device.
             </p>
           </div>
 
@@ -49,7 +59,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({ isOpen, onClose }) => {
               How Language Data Is Handled
             </h4>
             <p className="info-section-desc">
-              When you first select a language (e.g. English or Hindi), the OCR library (Tesseract.js) downloads the pre-trained language model file (<code>.traineddata</code>) from the public CDN. Once downloaded, your browser caches it locally so future scans can run without re-downloading. Your image itself is strictly kept client-side.
+              When you first select an OCR language (e.g. English or Hindi), the OCR library (Tesseract.js) downloads the pre-trained language model file (<code>.traineddata</code>) from the public CDN. Once downloaded, your browser caches it locally so future scans can run without re-downloading.
             </p>
           </div>
 

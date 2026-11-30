@@ -34,3 +34,17 @@ export interface OcrResult {
 
 export type AspectRatioType = 'free' | '1:1' | '4:3' | '16:9' | 'a4';
 
+export interface TranslationLanguage {
+  code: string;
+  name: string;
+  nativeName: string;
+  regional?: boolean;
+}
+
+export interface TranslationResult {
+  originalText: string;
+  translatedText: string;
+  fromLang: string;
+  toLang: string;
+  translatedAt: number;
+}

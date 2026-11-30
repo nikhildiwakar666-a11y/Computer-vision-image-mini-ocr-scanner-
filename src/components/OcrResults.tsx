@@ -14,11 +14,13 @@ import {
   BarChart3,
   AlignLeft,
   Loader2,
-  FileImage
+  FileImage,
+  Globe
 } from 'lucide-react';
 import { OcrProgress, OcrResult } from '../types/ocr';
 import { SUPPORTED_LANGUAGES } from '../constants/languages';
 import { OcrProgressBar } from './OcrProgressBar';
+import { TranslatePanel } from './TranslatePanel';
 
 interface OcrResultsProps {
   hasImage: boolean;
@@ -49,6 +51,7 @@ export const OcrResults: React.FC<OcrResultsProps> = ({
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
+  const [showTranslate, setShowTranslate] = useState(true);
 
   const handleCopy = async () => {
     if (!result?.text) return;
@@ -100,7 +103,6 @@ export const OcrResults: React.FC<OcrResultsProps> = ({
 
   const handleCleanWhitespace = () => {
     if (!result?.text) return;
-    // Replace multiple empty lines with a single empty line, and trim lines
     const cleaned = result.text
       .split('\n')
       .map((line) => line.trim())
@@ -236,6 +238,18 @@ export const OcrResults: React.FC<OcrResultsProps> = ({
               <div className="results-actions">
                 <button
                   type="button"
+                  className={`btn-action btn-translate-toggle ${showTranslate ? 'btn-active-accent' : ''}`}
+                  onClick={() => setShowTranslate(!showTranslate)}
+                  disabled={isEmptyResult}
+                  title="Translate extracted text into Hindi or your regional language"
+                  aria-expanded={showTranslate}
+                >
+                  <Globe size={14} />
+                  <span>{showTranslate ? 'Hide Translate' : 'Translate'}</span>
+                </button>
+
+                <button
+                  type="button"
                   className="btn-action"
                   onClick={() => setShowSearch(!showSearch)}
                   title="Find within text"
@@ -357,11 +371,20 @@ export const OcrResults: React.FC<OcrResultsProps> = ({
                   value={result.text}
                   onChange={(e) => onTextChange(e.target.value)}
                   placeholder="Recognized text will appear here..."
-                  rows={14}
+                  rows={8}
                   aria-label="Editable recognized text"
                   spellCheck={false}
                 />
               </div>
+            )}
+
+            {/* Translation Workspace Panel */}
+            {showTranslate && !isEmptyResult && (
+              <TranslatePanel
+                sourceText={result.text}
+                ocrLanguageCode={selectedLanguage}
+                onClose={() => setShowTranslate(false)}
+              />
             )}
           </div>
         )}
