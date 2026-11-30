@@ -21,6 +21,7 @@ import { OcrProgress, OcrResult } from '../types/ocr';
 import { SUPPORTED_LANGUAGES } from '../constants/languages';
 import { OcrProgressBar } from './OcrProgressBar';
 import { TranslatePanel } from './TranslatePanel';
+import { downloadTextAsPdf } from '../utils/pdfService';
 
 interface OcrResultsProps {
   hasImage: boolean;
@@ -98,6 +99,20 @@ export const OcrResults: React.FC<OcrResultsProps> = ({
     } catch (err) {
       console.error('Failed to download text: ', err);
       alert('Could not download file.');
+    }
+  };
+
+  const handleDownloadPdf = () => {
+    if (!result?.text) return;
+    try {
+      downloadTextAsPdf(
+        result.text,
+        `Scanly OCR Extracted Text (${result.language})`,
+        'scanly-extracted-text'
+      );
+    } catch (err) {
+      console.error('Failed to export text as PDF:', err);
+      alert('Could not generate PDF.');
     }
   };
 
@@ -284,13 +299,24 @@ export const OcrResults: React.FC<OcrResultsProps> = ({
 
                 <button
                   type="button"
-                  className="btn-action btn-primary-action"
+                  className="btn-action"
                   onClick={handleDownload}
                   disabled={isEmptyResult}
                   title="Download as .txt file"
                 >
                   <Download size={14} />
-                  <span>Download .txt</span>
+                  <span>TXT</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="btn-action btn-primary-action"
+                  onClick={handleDownloadPdf}
+                  disabled={isEmptyResult}
+                  title="Download as formatted PDF document"
+                >
+                  <Download size={14} />
+                  <span>PDF</span>
                 </button>
 
                 <button

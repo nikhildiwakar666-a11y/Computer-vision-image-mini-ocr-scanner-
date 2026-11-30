@@ -1,4 +1,4 @@
-import React, { useRef, useState, ChangeEvent } from 'react';
+import React, { useRef, useState, useEffect, ChangeEvent } from 'react';
 import ReactCrop, { Crop, PixelCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import {
@@ -10,10 +10,15 @@ import {
   FileImage,
   FolderSync,
   Trash2,
-  Info
+  Info,
+  Download,
+  ChevronDown,
+  Check,
+  FileText,
+  Loader2
 } from 'lucide-react';
 import { ImageInfo, AspectRatioType } from '../types/ocr';
-import { formatBytes } from '../utils/imageUtils';
+import { formatBytes, downloadImage, ImageDownloadFormat } from '../utils/imageUtils';
 
 interface ImagePreviewProps {
   imageInfo: ImageInfo;
@@ -44,8 +49,29 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
 }) => {
   const [internalCrop, setInternalCrop] = useState<Crop>();
   const [aspectPreset, setAspectPreset] = useState<AspectRatioType>('free');
+  const [isDownloadMenuOpen, setIsDownloadMenuOpen] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadFeedback, setDownloadFeedback] = useState<string | null>(null);
+
   const imgRef = useRef<HTMLImageElement | null>(null);
   const replaceFileInputRef = useRef<HTMLInputElement>(null);
+  const downloadDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close download dropdown if clicked outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        downloadDropdownRef.current &&
+        !downloadDropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsDownloadMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   const handleRotate = (delta: number) => {
     if (disabled) return;
@@ -106,6 +132,27 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
       onReplaceImage(e.target.files[0]);
     }
     e.target.value = '';
+  };
+
+  const handleDownload = async (format: ImageDownloadFormat) => {
+    if (!imgRef.current || isDownloading) return;
+    setIsDownloading(true);
+    setIsDownloadMenuOpen(false);
+
+    try {
+      const activeCrop = isCropMode ? crop : null;
+      await downloadImage(imgRef.current, activeCrop, rotation, format, imageInfo.name);
+
+      const label = format === 'jpeg' ? 'JPG' : format.toUpperCase();
+      setDownloadFeedback(`Saved as ${label}!`);
+      setTimeout(() => setDownloadFeedback(null), 3000);
+    } catch (err) {
+      console.error('Failed to download image:', err);
+      setDownloadFeedback('Download failed. Try again.');
+      setTimeout(() => setDownloadFeedback(null), 3000);
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   return (
@@ -170,7 +217,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
           )}
         </div>
 
-        {/* Rotate and Replace/Remove Controls */}
+        {/* Rotate, Download, and Replace/Remove Controls */}
         <div className="toolbar-group">
           <div className="button-group" role="group" aria-label="Image rotation controls">
             <button
@@ -207,6 +254,69 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
               <span>Reset</span>
             </button>
           )}
+
+          {/* Download Image Dropdown */}
+          <div className="download-dropdown-wrap" ref={downloadDropdownRef}>
+            <button
+              type="button"
+              className="btn-tool btn-tool-download"
+              onClick={() => setIsDownloadMenuOpen(!isDownloadMenuOpen)}
+              disabled={disabled || isDownloading}
+              title="Download image as PNG, JPG, or PDF"
+              aria-expanded={isDownloadMenuOpen}
+              aria-haspopup="menu"
+            >
+              {isDownloading ? (
+                <Loader2 size={14} className="spinner" />
+              ) : (
+                <Download size={14} />
+              )}
+              <span>Download</span>
+              <ChevronDown size={12} className={`chevron-indicator ${isDownloadMenuOpen ? 'chevron-open' : ''}`} />
+            </button>
+
+            {isDownloadMenuOpen && (
+              <div className="download-menu" role="menu" aria-label="Download image formats">
+                <div className="download-menu-header">Export Image As:</div>
+                <button
+                  type="button"
+                  className="download-menu-item"
+                  role="menuitem"
+                  onClick={() => handleDownload('png')}
+                >
+                  <FileImage size={14} className="menu-item-icon" />
+                  <div className="menu-item-text">
+                    <span className="menu-item-title">PNG Image</span>
+                    <span className="menu-item-sub">.png • Lossless high clarity</span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  className="download-menu-item"
+                  role="menuitem"
+                  onClick={() => handleDownload('jpeg')}
+                >
+                  <FileImage size={14} className="menu-item-icon" />
+                  <div className="menu-item-text">
+                    <span className="menu-item-title">JPG / JPEG</span>
+                    <span className="menu-item-sub">.jpg • Compact photo</span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  className="download-menu-item"
+                  role="menuitem"
+                  onClick={() => handleDownload('pdf')}
+                >
+                  <FileText size={14} className="menu-item-icon menu-item-pdf" />
+                  <div className="menu-item-text">
+                    <span className="menu-item-title">PDF Document</span>
+                    <span className="menu-item-sub">.pdf • Portable print format</span>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
 
           <div className="preview-action-divider" />
 
@@ -277,6 +387,50 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
         </div>
       </div>
 
+      {/* Quick Download Strip — Directly accessible upon image upload */}
+      <div className="image-quick-download-strip" role="region" aria-label="Direct image download options">
+        <div className="quick-download-left">
+          <Download size={14} className="quick-download-icon" />
+          <span className="quick-download-title">Download image:</span>
+          <div className="quick-download-buttons">
+            <button
+              type="button"
+              className="btn-quick-download"
+              onClick={() => handleDownload('png')}
+              disabled={disabled || isDownloading}
+              title="Download image as PNG format"
+            >
+              PNG
+            </button>
+            <button
+              type="button"
+              className="btn-quick-download"
+              onClick={() => handleDownload('jpeg')}
+              disabled={disabled || isDownloading}
+              title="Download image as JPG format"
+            >
+              JPG
+            </button>
+            <button
+              type="button"
+              className="btn-quick-download btn-quick-pdf"
+              onClick={() => handleDownload('pdf')}
+              disabled={disabled || isDownloading}
+              title="Download image converted to PDF document"
+            >
+              PDF
+            </button>
+          </div>
+        </div>
+
+        {downloadFeedback && (
+          <div className="download-toast-pill" role="status" aria-live="polite">
+            <Check size={13} className="pill-check-icon" />
+            <span>{downloadFeedback}</span>
+          </div>
+        )}
+      </div>
+
       {/* Metadata strip */}
       <div className="preview-metadata-strip">
         <div className="meta-item" title={imageInfo.name}>
@@ -310,7 +464,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
       {isCropMode && (
         <div className="crop-hint">
           <Info size={13} className="crop-hint-icon" />
-          <span>Drag the handles to select the text region. Only the selected area will be scanned.</span>
+          <span>Drag the handles to select the text region. Only the selected area will be scanned or exported.</span>
         </div>
       )}
     </div>

@@ -14,6 +14,7 @@ import {
 import { TranslationResult } from '../types/ocr';
 import { TRANSLATION_LANGUAGES, OCR_TO_TRANSLATE_CODE_MAP } from '../constants/translationLanguages';
 import { translateText, getLanguageName } from '../utils/translationService';
+import { downloadTextAsPdf } from '../utils/pdfService';
 
 interface TranslatePanelProps {
   sourceText: string;
@@ -105,6 +106,21 @@ export const TranslatePanel: React.FC<TranslatePanelProps> = ({
     } catch (err) {
       console.error('Download translation failed:', err);
       alert('Could not download translated file.');
+    }
+  };
+
+  const handleDownloadPdf = () => {
+    if (!translationResult?.translatedText) return;
+    try {
+      const targetLangName = getLanguageName(toLang);
+      downloadTextAsPdf(
+        translationResult.translatedText,
+        `Scanly Translation — ${targetLangName}`,
+        `scanly-translation-${toLang}`
+      );
+    } catch (err) {
+      console.error('Download translation as PDF failed:', err);
+      alert('Could not generate translated PDF file.');
     }
   };
 
@@ -253,12 +269,22 @@ export const TranslatePanel: React.FC<TranslatePanelProps> = ({
 
               <button
                 type="button"
-                className="btn-action btn-primary-action"
+                className="btn-action"
                 onClick={handleDownload}
                 title="Download translation as .txt file"
               >
                 <Download size={14} />
-                <span>Download .txt</span>
+                <span>TXT</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn-action btn-primary-action"
+                onClick={handleDownloadPdf}
+                title="Download translation as PDF document"
+              >
+                <Download size={14} />
+                <span>PDF</span>
               </button>
 
               <button

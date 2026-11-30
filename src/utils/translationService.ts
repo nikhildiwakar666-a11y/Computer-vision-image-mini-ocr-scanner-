@@ -1,7 +1,20 @@
 import { TranslationResult } from '../types/ocr';
 import { OCR_TO_TRANSLATE_CODE_MAP, TRANSLATION_LANGUAGES } from '../constants/translationLanguages';
 
+const MAX_CACHE_SIZE = 100;
 const translationCache = new Map<string, string>();
+
+/** Evict oldest entries when cache exceeds the limit */
+function trimCache() {
+  while (translationCache.size > MAX_CACHE_SIZE) {
+    const firstKey = translationCache.keys().next().value;
+    if (firstKey !== undefined) {
+      translationCache.delete(firstKey);
+    } else {
+      break;
+    }
+  }
+}
 
 /**
  * Decodes HTML entities commonly returned by translation APIs
@@ -91,6 +104,7 @@ async function translateChunk(
   const decoded = decodeHtmlEntities(rawTranslated);
 
   translationCache.set(cacheKey, decoded);
+  trimCache();
   return decoded;
 }
 
